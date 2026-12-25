@@ -1,3 +1,6 @@
+import {request as httpRequest } from '../../lib/http/request'
+import type { Book } from '../../types/book'
+
 const API_URL =
   import.meta.env.VITE_API_URL ?? "http://localhost:3000/api/v1/books";
 
@@ -28,7 +31,7 @@ function jsonOption(method: string, book: BookParams | UpdateBookParams) {
 
 export const booksApi = {
   list() {
-    return request(API_URL);
+    return httpRequest<Book[]>('books');
   },
 
   create(book: BookParams) {

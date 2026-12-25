@@ -12,4 +12,12 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] })
   ],
+  server: {
+    host: true, // Listens on all addresses (0.0.0.0) inside Docker
+    port: 5173,
+    strictPort: true,
+    watch: {
+      usePolling: true, // Forces Vite to poll for file changes in Docker mounts
+    },
+  },
 })
