@@ -1,4 +1,4 @@
-import {request as httpRequest } from '../../lib/http/request'
+import { apiClient } from '../../lib/http/apiClient';
 import type { Book } from '../../types/book'
 
 const API_URL =
@@ -31,7 +31,7 @@ function jsonOption(method: string, book: BookParams | UpdateBookParams) {
 
 export const booksApi = {
   list() {
-    return httpRequest<Book[]>('/books');
+    return apiClient.request<Book[]>('/books');
   },
 
   create(book: BookParams) {
