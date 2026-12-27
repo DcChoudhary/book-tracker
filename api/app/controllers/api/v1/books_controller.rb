@@ -3,6 +3,8 @@
 module Api
   module V1
     class BooksController < ApplicationController
+      rate_limit to: 5, within: 1.minutes
+
       before_action :find_book, only: %i[show destroy update]
 
       def index
