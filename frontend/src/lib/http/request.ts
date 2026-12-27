@@ -1,4 +1,6 @@
 import { decodeBody } from "./decodeBody"
+import type { DecodedBody } from "./decodeBody"
+import { ApiError } from "./errors"
 
 function resolveBaseUrl() {
   const fromEnv = import.meta.env.VITE_API_BASE_URL
@@ -30,24 +32,40 @@ export async function request<T>(path :string, options :RequestOptions = {}): Pr
 
   const headers = new Headers({ Accept: 'application/json' })
   // Remove it once authentication is in place
-  headers.set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOnsiaWQiOjIwfSwiZXhwIjoxNzk4MTk5MTczfQ.zCn31J7yWtyPJHppfozIIDOVeRWZ18aNVn_1fVM6OaM')
+  headers.set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOnsiaWQiOjIwfSwiZXhwIjoxNzk4MzUxNTAzfQ.iWCwP6Z8hUs0YNIXvTZFc4tBBDwBn9aOLhq_fF9WGXY')
   if(body !== undefined) {
     headers.set('Content-Type', 'application/json')
   }
 
-  const response = await fetch(joinUrl(BASE_URL, path), {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body) 
-  })
+  let response: Response
+  let decoded: DecodedBody
+  
+  const payload = body  === undefined ? undefined : JSON.stringify(body)
 
-  const decoded = await decodeBody(response)
-
-  if(!response.ok) {
-    throw new Error(`Request failed: ${response.status}`)
+  try {
+    response = await fetch(joinUrl(BASE_URL, path), {
+      method,
+      headers,
+      body: payload
+    })
+    decoded = await decodeBody(response)
+  } catch(error) {
+    throw new ApiError({
+      kind: 'network',
+      code: 'network_code',
+      message: 'We could not reach your server. Check your connection and try again.',
+      cause: error
+    })
   }
 
-  console.log(decoded)
+  if(!response.ok) {
+    throw new ApiError({
+      kind: 'http',
+      code: `http_${response.status}`,
+      status: response.status,
+      message: `Request failed ${response.status}`
+    })
+  }
 
   switch(decoded.type) {
     case 'json':
@@ -55,6 +73,11 @@ export async function request<T>(path :string, options :RequestOptions = {}): Pr
     case 'text':
       return undefined as T
     default:
-      throw new Error('The server sent the response that is not JSON')
+      throw new ApiError({
+        kind: 'invalid_response',
+        code: 'invalid_response',
+        message: 'The server sent an unexpected response, please try later.',
+        status: response.status
+      })
   }
 }

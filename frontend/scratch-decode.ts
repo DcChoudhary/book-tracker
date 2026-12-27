@@ -1,4 +1,5 @@
 import { decodeBody } from './src/lib/http/decodeBody'
+import { ApiError } from './src/lib/http/errors'
 
 const cases: [string, Response][] = [
   ['empty 204', new Response(null, { status: 204 })],
@@ -12,3 +13,11 @@ const cases: [string, Response][] = [
 for (const [name, response] of cases) {
   console.log(name.padEnd(16), JSON.stringify(await decodeBody(response)))
 }
+
+console.log("+++++++++++++++++")
+
+for (const [name] of cases) {
+  console.log(name.padEnd(16), JSON.stringify(new ApiError({ kind: 'http', code: 'x', message: 'hello', status: 404 })))
+}
+
+
