@@ -2,9 +2,12 @@
 import { ApiError } from "./errors";
 import type { DecodedBody } from "./decodeBody";
 
-
 function isRecord(value: unknown): value is Record<string, unknown>{
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isStringArray(value: unknown): value is string[]{
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
 function codeFromStatus(status: number): string {
@@ -54,9 +57,12 @@ export function normalizeHttpError(
   body: DecodedBody,
   headerRequestId?: string
 ): ApiError {
+  const base = { kind: 'http', status, requestId: headerRequestId } as const
+
   if(body.type === 'json' && isRecord(body.value)) {
     const json = body.value
 
+    // Rule 1: { error: { code, message, request_id } }  (404 and 500 from ErrorsController)
     if (
       isRecord(json.error) && 
       typeof json.error.code == 'string' && 
@@ -69,6 +75,26 @@ export function normalizeHttpError(
         message: json.error.message,
         requestId: typeof json.error.request_id === 'string' ? json.error.request_id : headerRequestId
       })
+    }
+  
+    // Rule 2: { error: 'Text'} (401)
+    if(typeof json.error === 'string') {
+      return new ApiError({ ...base, code: codeFromStatus(status), message: json.error })
+    }
+
+    // Rule: 3 { error: ['text', ...] } (register 422)
+    if(isStringArray(json.error) && json.error.length > 0) {
+      return new ApiError({
+        ...base, 
+        code: codeFromStatus(status), 
+        message: json.error.join(' '), 
+        messages: json.error
+      })
+    }
+
+    // Rule 4: {message: 'text'} (login 422)
+    if(typeof json.message === 'string') {
+      return new ApiError({...base, code: codeFromStatus(status), message: json.message})
     }
   }
 
