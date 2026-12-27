@@ -6,6 +6,14 @@ Rails.application.configure do
   # Make code changes take effect immediately without server restart.
   config.enable_reloading = true
 
+  # Add request id in the logs
+  config.log_tags = [:request_id]
+
+  if ENV["RAILS_LOG_TO_STDOUT"].present?
+    # ✅ Use ActiveSupport::TaggedLogging.logger(STDOUT) instead of ActiveSupport::Logger.new(STDOUT)
+    config.logger = ActiveSupport::TaggedLogging.logger(STDOUT)
+  end
+
   # Do not eager load code on boot.
   config.eager_load = false
 
