@@ -1,6 +1,7 @@
 
 import { ApiError } from "./errors";
 import type { DecodedBody } from "./decodeBody";
+import type { FieldErrors } from "./errors";
 
 function isRecord(value: unknown): value is Record<string, unknown>{
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -8,6 +9,11 @@ function isRecord(value: unknown): value is Record<string, unknown>{
 
 function isStringArray(value: unknown): value is string[]{
   return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
+function isFieldErrors(value: Record<string, unknown>): value is FieldErrors {
+  const entries = Object.entries(value)
+  return entries.length > 0 && entries.every(([,message]) => isStringArray(message))
 }
 
 function codeFromStatus(status: number): string {
@@ -95,6 +101,18 @@ export function normalizeHttpError(
     // Rule 4: {message: 'text'} (login 422)
     if(typeof json.message === 'string') {
       return new ApiError({...base, code: codeFromStatus(status), message: json.message})
+    }
+
+    // Rule 5: { title: ["can't be blank"], rating: [...] }  (books 422)
+    // Deliberately last: it is the loosest shape. { error: ["text"] } also looks like "a field
+    // called error with a list of messages", so rule 3 must get the first chance at it.
+    if(isFieldErrors(json)) {
+      return new ApiError({
+        ...base,
+        code: codeFromStatus(status),
+        message: messageFromStatus(status),
+        fieldErrors: json,
+      })
     }
   }
 

@@ -33,7 +33,7 @@ export async function request<T>(path :string, options :RequestOptions = {}): Pr
 
   const headers = new Headers({ Accept: 'application/json' })
   // Remove it once authentication is in place
-  headers.set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOnsiaWQiOjIwfSwiZXhwIjoxNzk4MzY1MzA2fQ.hH52ClXB-aLLJV-8d0hQhaa8qKrXujcXt_-W67nHz_c')
+  headers.set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOnsiaWQiOjIxfSwiZXhwIjoxNzk4MzcwNzQ2fQ.QAYyiGsOnuYeWfCTEVfzY22VDpyVwcOqXp9JdgmpR4U')
   if(body !== undefined) {
     headers.set('Content-Type', 'application/json')
   }
