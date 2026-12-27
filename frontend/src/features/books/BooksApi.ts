@@ -31,7 +31,7 @@ function jsonOption(method: string, book: BookParams | UpdateBookParams) {
 
 export const booksApi = {
   list() {
-    return httpRequest<Book[]>('/books');
+    return httpRequest<Book[]>('/bookssss');
   },
 
   create(book: BookParams) {

@@ -1,5 +1,11 @@
 
 import { ApiError } from "./errors";
+import type { DecodedBody } from "./decodeBody";
+
+
+function isRecord(value: unknown): value is Record<string, unknown>{
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
 
 function codeFromStatus(status: number): string {
   switch(status) {
@@ -43,7 +49,29 @@ function messageFromStatus(status: number): string {
   }
 }
 
-export function normalizeHttpError(status: number, headerRequestId?: string): ApiError {
+export function normalizeHttpError(
+  status: number,
+  body: DecodedBody,
+  headerRequestId?: string
+): ApiError {
+  if(body.type === 'json' && isRecord(body.value)) {
+    const json = body.value
+
+    if (
+      isRecord(json.error) && 
+      typeof json.error.code == 'string' && 
+      typeof json.error.message === 'string'
+    ) {
+      return new ApiError({
+        kind: 'http',
+        status,
+        code: json.error.code,
+        message: json.error.message,
+        requestId: typeof json.error.request_id === 'string' ? json.error.request_id : headerRequestId
+      })
+    }
+  }
+
   return new ApiError({
     kind: 'http',
     status,

@@ -33,7 +33,7 @@ export async function request<T>(path :string, options :RequestOptions = {}): Pr
 
   const headers = new Headers({ Accept: 'application/json' })
   // Remove it once authentication is in place
-  headers.set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOnsiaWQiOjIwfSwiZXhwIjoxNzk4MzUxNTAzfQ.iWCwP6Z8hUs0YNIXvTZFc4tBBDwBn9aOLhq_fF9WGXY')
+  headers.set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOnsiaWQiOjIwfSwiZXhwIjoxNzk4MzY1MzA2fQ.hH52ClXB-aLLJV-8d0hQhaa8qKrXujcXt_-W67nHz_c')
   if(body !== undefined) {
     headers.set('Content-Type', 'application/json')
   }
@@ -60,7 +60,7 @@ export async function request<T>(path :string, options :RequestOptions = {}): Pr
   }
 
   if(!response.ok) {
-    throw normalizeHttpError(response.status, response.headers.get('x-request-id') ?? undefined)
+    throw normalizeHttpError(response.status, decoded, response.headers.get('x-request-id') ?? undefined)
   }
 
   switch(decoded.type) {
