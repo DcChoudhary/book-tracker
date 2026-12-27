@@ -1,6 +1,7 @@
 import { decodeBody } from "./decodeBody"
 import type { DecodedBody } from "./decodeBody"
 import { ApiError } from "./errors"
+import { normalizeHttpError } from "./normalizeHttpError"
 
 function resolveBaseUrl() {
   const fromEnv = import.meta.env.VITE_API_BASE_URL
@@ -59,12 +60,7 @@ export async function request<T>(path :string, options :RequestOptions = {}): Pr
   }
 
   if(!response.ok) {
-    throw new ApiError({
-      kind: 'http',
-      code: `http_${response.status}`,
-      status: response.status,
-      message: `Request failed ${response.status}`
-    })
+    throw normalizeHttpError(response.status, response.headers.get('x-request-id') ?? undefined)
   }
 
   switch(decoded.type) {

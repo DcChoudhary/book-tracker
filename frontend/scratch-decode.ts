@@ -19,5 +19,3 @@ console.log("+++++++++++++++++")
 for (const [name] of cases) {
   console.log(name.padEnd(16), JSON.stringify(new ApiError({ kind: 'http', code: 'x', message: 'hello', status: 404 })))
 }
-
-
