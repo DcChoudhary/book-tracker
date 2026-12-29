@@ -14,4 +14,4 @@ function resolveBaseUrl(): string {
   throw new Error('VITE_API_BASE_URL must be set for the production builds')
 }
 
-export const apiClient = new HttpClient({ baseUrl: resolveBaseUrl() })
+export const apiClient = new HttpClient({ baseUrl: resolveBaseUrl()})

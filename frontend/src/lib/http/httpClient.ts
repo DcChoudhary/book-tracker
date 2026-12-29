@@ -8,9 +8,15 @@ export interface HttpClientConfig {
   fetch?: typeof fetch
 }
 
+export interface AuthHandlers {
+  getAccessToken?: () => string | null | undefined
+  onUnauthorized?: () => void
+}
+
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-  body?: unknown
+  body?: unknown,
+  skipAuth?: boolean
 }
 
 function joinUrl(baseUrl: string, path: string): string {
@@ -19,17 +25,30 @@ function joinUrl(baseUrl: string, path: string): string {
 
 export class HttpClient {
   readonly #config: HttpClientConfig
+  #handlers: AuthHandlers = {}
 
   constructor(config: HttpClientConfig) {
     this.#config = config
   }
 
-  async request<T>(path :string, options :RequestOptions = {}): Promise<T> {
-    const { method = 'GET', body } = options
+  setAuthHandlers(handler: AuthHandlers): void {
+    this.#handlers = handler
+  }
 
+  async request<T>(path :string, options :RequestOptions = {}): Promise<T> {
+    const { method = 'GET', body, skipAuth = false } = options
     const headers = new Headers({ Accept: 'application/json' })
+    
     // Remove it once authentication is in place
-    headers.set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOnsiaWQiOjIxfSwiZXhwIjoxNzk4Mzc2MDczfQ.ZPKnrTF-QYjUcjmqF3P6dW0iMRzkLIICtVOVkiTVnE8')
+    // headers.set('Authorization', 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOnsiaWQiOjIxfSwiZXhwIjoxNzk4Mzc2MDczfQ.ZPKnrTF-QYjUcjmqF3P6dW0iMRzkLIICtVOVkiTVnE8')
+
+    if(!skipAuth) {
+      const token = this.#handlers.getAccessToken?.()
+      if(token) {
+        headers.set('Authorization', `Bearer ${token}`)
+      }
+    }
+
     if(body !== undefined) {
       headers.set('Content-Type', 'application/json')
     }
@@ -57,11 +76,17 @@ export class HttpClient {
     }
 
     if(!response.ok) {
-      throw normalizeHttpError(
+      const error = normalizeHttpError(
         response.status, 
         decoded, 
         response.headers.get('x-request-id') ?? undefined
       )
+
+      if(response.status == 401 && !skipAuth) {
+        this.#handlers.onUnauthorized?.()
+      }
+
+      throw error
     }
 
     switch(decoded.type) {
