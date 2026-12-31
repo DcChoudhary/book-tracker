@@ -2,6 +2,7 @@ export type ApiErrorKind =
 | 'network' // fetch rejected: server unreachable, offline, blocked bu CORS
 | 'http' // the server answered with the non 2xx status
 | 'invalid_response' // 2xx but the body was not json
+| 'contract' // 2xx and valid json, but not the shape we expect
 
 /** Field name -> messages, e.g. { title: ["can't be blank"] } */
 export type FieldErrors =  Record<string, string[]>

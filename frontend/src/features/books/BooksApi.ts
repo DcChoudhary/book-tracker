@@ -1,5 +1,6 @@
+
+import { bookSchema } from './bookSchemas';
 import { apiClient } from '../../lib/http/apiClient';
-import type { Book } from '../../types/book'
 
 const API_URL =
   import.meta.env.VITE_API_URL ?? "http://localhost:3000/api/v1/books";
@@ -31,7 +32,7 @@ function jsonOption(method: string, book: BookParams | UpdateBookParams) {
 
 export const booksApi = {
   list() {
-    return apiClient.request<Book[]>('/books');
+    return apiClient.request('/books', { schema: bookSchema });
   },
 
   create(book: BookParams) {

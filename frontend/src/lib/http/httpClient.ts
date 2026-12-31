@@ -1,3 +1,5 @@
+import type * as z from 'zod'
+
 import { decodeBody } from "./decodeBody";
 import type { DecodedBody } from "./decodeBody";
 import { ApiError } from "./errors";
@@ -35,8 +37,16 @@ export class HttpClient {
     this.#handlers = handler
   }
 
-  async request<T>(path :string, options :RequestOptions = {}): Promise<T> {
-    const { method = 'GET', body, skipAuth = false } = options
+  request<S extends z.ZodType>(
+    path: string,
+    options: RequestOptions & { schema: S },
+  ): Promise<z.output<S>>
+  request(path: string, options?: RequestOptions): Promise<void>
+  async request(
+    path: string,
+    options: RequestOptions & { schema?: z.ZodType } = {},
+  ): Promise<unknown> {
+    const { method = 'GET', body, skipAuth = false, schema } = options
     const headers = new Headers({ Accept: 'application/json' })
     
     // Remove it once authentication is in place
@@ -89,18 +99,29 @@ export class HttpClient {
       throw error
     }
 
-    switch(decoded.type) {
-      case 'json':
-        return decoded.value as T
-      case 'text':
-        return undefined as T
-      default:
-        throw new ApiError({
-          kind: 'invalid_response',
-          code: 'invalid_response',
-          message: 'The server sent an unexpected response, please try later.',
-          status: response.status
-        })
+    if (!schema) {
+      return undefined
     }
+
+    if(decoded.type === 'text' || decoded.type === 'invalid_json') {
+      throw new ApiError({
+        kind: 'invalid_response',
+        code: 'invalid_response',
+        message: 'The server sent an unexpected response, please try later.',
+        status: response.status
+      })
+    }
+
+    const result = schema.safeParse(decoded.type === 'json' ? decoded.value : undefined)
+    if(!result.success) {
+      throw new ApiError({
+        kind: 'contract',
+        code: 'contract_violation',
+        status: response.status,
+        message: 'The server sent an unexpected response, Please try again later.',
+        cause: result.error, //the ZodError: which field, what was expected, what arrived
+      })
+    }
+
   }
 }
